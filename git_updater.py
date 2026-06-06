@@ -36,7 +36,7 @@ INACCURATE_VERSION_IN_METADATA = f"The version in the METADATA file is not " \
                                  f"correct. We suspect that it should be " \
                                  f"$real_version. Please consider editing the" \
                                  f" METADATA file or filing a bug" \
-                                 f"{BUGANIZER_LINK}."
+                                 f" {BUGANIZER_LINK}."
 
 
 class GitUpdater(base_updater.Updater):
@@ -50,7 +50,7 @@ class GitUpdater(base_updater.Updater):
         if non_default_branch is not None:
             self.upstream_branch = non_default_branch
             self._identifier_with_branch = old_identifier.value
-            old_identifier.value = old_identifier.value.strip(f'tree/{self.upstream_branch}')
+            old_identifier.value = old_identifier.value.removesuffix(f'tree/{self.upstream_branch}')
 
     def is_supported_url(self) -> bool:
         return git_utils.is_valid_url(self._proj_path, self._old_identifier.value)
@@ -139,6 +139,17 @@ class GitUpdater(base_updater.Updater):
         """
         print(f"Running 'git merge {self._new_identifier.version}'...")
         git_utils.merge(self._proj_path, self._new_identifier.version)
+
+    def update_metadata(self, metadata: metadata_pb2.MetaData) -> metadata_pb2:
+        updated_metadata = super().update_metadata(metadata)
+        for identifier in updated_metadata.third_party.identifier:
+            if identifier.type != fileutils.IdentifierType.GIT.value:
+                continue
+            if git_utils.is_commit(identifier.version):
+                continue
+            identifier.closest_version = identifier.version
+            identifier.version = git_utils.get_sha_for_revision(self._proj_path, identifier.version)
+        return updated_metadata
 
     def is_metadata_accurate(self, common_ancestor: str) -> bool:
         sha_of_claimed_version = git_utils.get_sha_for_revision(self._proj_path, self._old_identifier.version)
