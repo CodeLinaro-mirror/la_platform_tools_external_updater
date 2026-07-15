@@ -159,6 +159,7 @@ def print_project_status(updater: Updater) -> None:
     latest_version = updater.latest_version
     alternative_latest_version = updater.alternative_latest_version
 
+    print(f'Upstream URL: {updater.upstream_url}')
     print(f'Current version: {current_version}')
     print('Latest version: ', end='')
     if not latest_version:
