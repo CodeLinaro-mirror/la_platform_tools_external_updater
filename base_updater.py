@@ -147,6 +147,11 @@ class Updater:
         return self._old_identifier
 
     @property
+    def upstream_url(self) -> str:
+        """Gets the upstream URL."""
+        return self._old_identifier.value
+
+    @property
     def latest_version(self) -> str:
         """Gets latest version."""
         return self._new_identifier.version
